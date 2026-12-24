@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TextPulse Forecast Lab | NLP Topic Forecasting</title>
   <meta name="description" content="TextPulse Forecast Lab converts timestamped text into topic trends, model comparisons, forecasts, uncertainty intervals, diagnostics, and downloadable insights.">
-  <meta name="author" content="Victor Odhiambo">
+  <meta name="author" content="Victor Odhiambo Adero">
   <meta name="theme-color" content="#07111f">
   <meta property="og:type" content="website">
   <meta property="og:title" content="TextPulse Forecast Lab">
@@ -29,11 +29,12 @@
     "codeRepository": "https://github.com/AderoVick/stem-arma-lab",
     "author": {
       "@type": "Person",
-      "name": "Victor Odhiambo",
+      "name": "Victor Odhiambo Adero",
       "url": "https://aderovick.github.io/"
     }
   }
   </script>
+  <link rel="stylesheet" href="assets/explorer.css">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -61,7 +62,7 @@
         <a href="#architecture">Architecture</a>
         <a href="#use-cases">Use cases</a>
         <a class="nav-github" href="https://github.com/AderoVick/stem-arma-lab" target="_blank" rel="noreferrer">GitHub</a>
-        <a class="button button-small" data-live-link href="https://stem-arma-lab.streamlit.app/" target="_blank" rel="noreferrer">Launch app</a>
+        <a class="button button-small" data-live-link href="https://textpulse-forecast-lab.streamlit.app/" target="_blank" rel="noreferrer">Launch app</a>
       </nav>
     </div>
   </header>
@@ -73,74 +74,49 @@
       <div class="container hero-grid">
         <div class="hero-copy reveal">
           <div class="eyebrow"><span></span> NLP · Time series · Decision support</div>
-          <h1>Turn dated text into <em>measurable trends</em> and defensible forecasts.</h1>
-          <p class="hero-lead">TextPulse transforms support tickets, feedback, news headlines, survey comments, and incident reports into topic timelines, model comparisons, uncertainty ranges, and downloadable insights.</p>
+          <h1>Which topics are <em>gaining ground?</em></h1>
+          <p class="hero-lead">Explore changes in topic mentions here. Open the full dashboard to analyse your own dated text, compare forecasts and inspect prediction intervals.</p>
 
           <div class="hero-actions">
-            <a class="button" data-live-link href="https://stem-arma-lab.streamlit.app/" target="_blank" rel="noreferrer">
-              Launch live dashboard
+            <a class="button" data-live-link href="https://textpulse-forecast-lab.streamlit.app/" target="_blank" rel="noreferrer">
+              Open full dashboard
               <span aria-hidden="true">↗</span>
             </a>
-            <a class="button button-ghost" href="https://github.com/AderoVick/stem-arma-lab" target="_blank" rel="noreferrer">
-              View source code
+            <a class="button button-ghost" href="#explorer">
+              Try the sample
             </a>
           </div>
 
           <div class="hero-meta" aria-label="Project highlights">
             <div><strong>4</strong><span>analysis sections</span></div>
             <div><strong>3</strong><span>time frequencies</span></div>
-            <div><strong>95%</strong><span>confidence intervals</span></div>
+            <div><strong>CSV</strong><span>data exports</span></div>
           </div>
         </div>
 
-        <div class="dashboard-shell reveal" aria-label="Dashboard preview">
-          <div class="browser-bar">
-            <div class="browser-dots"><span></span><span></span><span></span></div>
-            <div class="browser-address">textpulse-forecast-lab</div>
-            <div class="browser-status">Live analysis</div>
-          </div>
-          <div class="dashboard-body">
-            <aside class="mock-sidebar">
-              <div class="mock-logo"></div>
-              <div class="mock-control wide"></div>
-              <div class="mock-control"></div>
-              <div class="mock-control"></div>
-              <div class="mock-control tall"></div>
-            </aside>
-            <div class="mock-main">
-              <div class="mock-heading">
-                <div><span>TEXT ANALYTICS</span><strong>Topic activity overview</strong></div>
-                <div class="mock-badge">Demo data</div>
-              </div>
-              <div class="metric-row">
-                <div><span>Valid records</span><strong>2,190</strong><small>cleaned rows</small></div>
-                <div><span>Topics tracked</span><strong>3</strong><small>traffic · climate · energy</small></div>
-                <div><span>Total mentions</span><strong>1,642</strong><small>across all periods</small></div>
-              </div>
-              <div class="chart-card">
-                <div class="chart-title"><strong>Topic activity over time</strong><span>Daily</span></div>
-                <svg viewBox="0 0 680 240" role="img" aria-label="Illustrative multi-topic line chart">
-                  <defs>
-                    <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0" stop-color="#6f8cff" stop-opacity=".30"/>
-                      <stop offset="1" stop-color="#6f8cff" stop-opacity="0"/>
-                    </linearGradient>
-                  </defs>
-                  <g class="grid-lines">
-                    <line x1="40" y1="30" x2="650" y2="30"/><line x1="40" y1="80" x2="650" y2="80"/>
-                    <line x1="40" y1="130" x2="650" y2="130"/><line x1="40" y1="180" x2="650" y2="180"/>
-                    <line x1="40" y1="220" x2="650" y2="220"/>
-                  </g>
-                  <path class="chart-area" d="M40 181 C84 166,102 170,145 148 S218 118,261 129 S337 93,380 104 S451 63,493 83 S571 40,650 51 L650 220 L40 220 Z"/>
-                  <path class="line line-one" d="M40 181 C84 166,102 170,145 148 S218 118,261 129 S337 93,380 104 S451 63,493 83 S571 40,650 51"/>
-                  <path class="line line-two" d="M40 151 C85 144,111 158,151 140 S219 159,270 133 S339 146,390 120 S467 137,517 106 S588 123,650 92"/>
-                  <path class="line line-three" d="M40 197 C99 188,129 195,177 174 S260 184,307 165 S390 171,438 146 S528 161,575 135 S625 140,650 127"/>
-                </svg>
-                <div class="chart-legend"><span class="legend-one">Traffic</span><span class="legend-two">Climate</span><span class="legend-three">Energy</span></div>
-              </div>
+        <section id="explorer" aria-label="Interactive topic explorer">
+          <div class="topic-row"><h2>Topic explorer</h2><a href="data/sample_text.csv" download>Sample data ↓</a></div>
+          <p>Try 730 simulated daily entries. Count exact words in the last 12 complete periods.</p>
+          <p id="wait" role="status">Reading the sample…</p>
+          <div id="explore-content" hidden>
+            <div class="topic-inputs">
+              <label>Topic<select id="word">
+                <option value="traffic">Traffic</option><option value="climate">Climate</option>
+                <option value="sales">Sales</option><option value="outage">Outage</option>
+                <option value="health">Health</option><option value="parks">Parks</option>
+              </select></label>
+              <label>Frequency<select id="period"><option value="week">Weekly</option><option value="month">Monthly</option></select></label>
             </div>
+            <div class="topic-counts" aria-live="polite"><div><span>Total mentions</span><strong id="volume"></strong></div>
+              <div><span id="unit">Next week estimate</span><strong id="next"></strong></div>
+            </div>
+            <div class="topic-key"><span>Observed</span><span>Prior four average</span><b id="range"></b></div>
+            <div id="bars" role="group" aria-label="Select a period to inspect"></div>
+            <p id="inspect"></p>
+            <p id="errors"></p>
+            <a id="series" download>Export comparison ↓</a>
           </div>
-        </div>
+        </section>
       </div>
     </section>
 
@@ -172,12 +148,12 @@
           <article class="feature-card reveal">
             <div class="icon-wrap">03</div>
             <h3>Model comparison</h3>
-            <p>Automatic backtesting compares compact ARMA/ARIMA candidates against a naive baseline before choosing a forecast.</p>
+            <p>Compare ARIMA candidates with the last observed count on earlier validation periods. Check the selected model on a separate final test.</p>
           </article>
           <article class="feature-card reveal">
             <div class="icon-wrap">04</div>
             <h3>Clear uncertainty</h3>
-            <p>Forecasts include confidence intervals, holdout metrics, residual diagnostics, AIC, BIC, and plain-language interpretation.</p>
+            <p>Check prediction intervals, final test errors and residuals. Fitted ARIMA models also include AIC and BIC.</p>
           </article>
           <article class="feature-card reveal">
             <div class="icon-wrap">05</div>
@@ -255,7 +231,7 @@
           <p>Use the interactive dashboard or review the open-source implementation, tests, and documentation on GitHub.</p>
         </div>
         <div class="cta-actions">
-          <a class="button" data-live-link href="https://stem-arma-lab.streamlit.app/" target="_blank" rel="noreferrer">Open dashboard <span>↗</span></a>
+          <a class="button" data-live-link href="https://textpulse-forecast-lab.streamlit.app/" target="_blank" rel="noreferrer">Open dashboard <span>↗</span></a>
           <a class="button button-ghost-dark" href="https://github.com/AderoVick/stem-arma-lab" target="_blank" rel="noreferrer">Explore repository</a>
         </div>
       </div>
@@ -269,12 +245,12 @@
           <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>
           <span><strong>TextPulse</strong><small>Forecast Lab</small></span>
         </a>
-        <p>Open-source NLP and time-series forecasting project by Victor Odhiambo.</p>
+        <p>Open-source NLP and time-series forecasting project by Victor Odhiambo Adero.</p>
       </div>
       <div class="footer-links">
-        <a href="https://aderovick.github.io/">Portfolio</a>
+        <a href="https://aderovick.github.io/portfolio/">Portfolio</a>
         <a href="https://github.com/AderoVick/stem-arma-lab">Repository</a>
-        <a href="README.md">Documentation</a>
+        <a href="https://github.com/AderoVick/stem-arma-lab#readme">Documentation</a>
         <a href="LICENSE">MIT License</a>
       </div>
     </div>
@@ -286,5 +262,7 @@
 
   <script src="assets/site-config.js"></script>
   <script src="assets/site.js"></script>
+  <script src="assets/topics.js"></script>
+  <script src="assets/explorer.js"></script>
 </body>
 </html>

@@ -128,7 +128,7 @@ def make_forecast_chart(
             line=dict(width=0),
             fill="tonexty",
             fillcolor="rgba(91, 120, 255, 0.18)",
-            name="95% confidence interval",
+            name=f"{bundle.confidence:.0%} prediction interval",
             hoverinfo="skip",
         )
     )
@@ -195,8 +195,8 @@ def explain_forecast(series: pd.Series, bundle: ForecastBundle, topic: str) -> s
     return (
         f"Mentions of **{topic}** have {recent_direction} recently. "
         f"The selected **{bundle.model_name}** model projects {outlook} over the "
-        f"forecast horizon. Treat the confidence range as the plausible uncertainty "
-        f"around the central estimate, not as a guarantee."
+        f"forecast horizon. The {bundle.confidence:.0%} prediction interval reflects "
+        f"uncertainty under the model’s assumptions."
     )
 
 
@@ -316,6 +316,18 @@ def render_forecast(topic_frame: pd.DataFrame) -> None:
             width="stretch",
         )
 
+    # Never show a previous forecast under different settings, data, or topic.
+    settings = (forecast_topic, automatic, steps, confidence, order)
+    prior = st.session_state.get("forecast_series")
+    if (
+        st.session_state.get("forecast_settings") != settings
+        or prior is None
+        or not prior.equals(topic_frame[forecast_topic])
+        or run_forecast
+    ):
+        for key in ["forecast_bundle", "forecast_topic", "forecast_series", "forecast_settings"]:
+            st.session_state.pop(key, None)
+
     if run_forecast:
         with st.spinner("Fitting and evaluating forecasting models..."):
             try:
@@ -326,6 +338,7 @@ def render_forecast(topic_frame: pd.DataFrame) -> None:
                     automatic=automatic,
                     confidence=confidence,
                 )
+                st.session_state["forecast_settings"] = settings
                 st.session_state["forecast_bundle"] = bundle
                 st.session_state["forecast_series"] = topic_frame[forecast_topic]
                 st.session_state["forecast_topic"] = forecast_topic
@@ -343,9 +356,15 @@ def render_forecast(topic_frame: pd.DataFrame) -> None:
 
         metric_columns = st.columns(4)
         metric_columns[0].metric("Selected model", bundle.model_name)
-        metric_columns[1].metric("Backtest RMSE", f"{bundle.metrics['RMSE']:.2f}")
-        metric_columns[2].metric("Backtest MAE", f"{bundle.metrics['MAE']:.2f}")
-        metric_columns[3].metric("Backtest sMAPE", f"{bundle.metrics['sMAPE']:.1f}%")
+        metric_columns[1].metric("Test RMSE", f"{bundle.metrics['RMSE']:.2f}")
+        metric_columns[2].metric("Test MAE", f"{bundle.metrics['MAE']:.2f}")
+        metric_columns[3].metric("Test sMAPE", f"{bundle.metrics['sMAPE']:.1f}%")
+        st.caption(bundle.selection_note)
+        st.caption(
+            f"Final test · {len(bundle.test_predictions)} periods · "
+            f"Last-value RMSE {bundle.baseline_metrics['RMSE']:.2f} · "
+            f"Last-value MAE {bundle.baseline_metrics['MAE']:.2f}"
+        )
         st.plotly_chart(
             make_forecast_chart(series, bundle, topic),
             width="stretch",
@@ -359,6 +378,7 @@ def render_forecast(topic_frame: pd.DataFrame) -> None:
                 "lower_interval": bundle.lower.values,
                 "upper_interval": bundle.upper.values,
                 "model": bundle.model_name,
+                "interval_level": bundle.confidence,
             }
         )
         st.download_button(
@@ -376,12 +396,26 @@ def render_diagnostics() -> None:
         return
 
     bundle: ForecastBundle = st.session_state["forecast_bundle"]
-    st.markdown("#### Backtest comparison")
+    st.markdown("#### Final test against the last observed value")
+    st.caption("The test starts after the model selection windows. Smaller errors are better.")
+    scores = pd.DataFrame(
+        [bundle.metrics, bundle.baseline_metrics], index=["Selected model", "Last value"]
+    )
+    st.dataframe(scores.round(3), width="stretch")
+    results = bundle.test_predictions.rename_axis("Period").reset_index()
+    st.dataframe(results.round(3), width="stretch", hide_index=True)
+    st.download_button(
+        "Download test predictions", data=results.to_csv(index=False).encode("utf-8"),
+        file_name="test_predictions.csv", mime="text/csv",
+    )
+    st.markdown("#### Model selection")
+    st.caption(bundle.selection_note)
     comparison = bundle.comparison.copy()
     for column in ["MAE", "RMSE", "sMAPE"]:
         if column in comparison:
             comparison[column] = comparison[column].round(3)
-    st.dataframe(comparison, width="stretch", hide_index=True)
+    if not comparison.empty:
+        st.dataframe(comparison, width="stretch", hide_index=True)
 
     if bundle.fitted_model is None:
         st.info("The naive baseline was selected, so ARIMA residual diagnostics are unavailable.")

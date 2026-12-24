@@ -7,11 +7,17 @@
 ![Streamlit](https://img.shields.io/badge/Streamlit-App-FF4B4B)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-[**Project website**](https://aderovick.github.io/stem-arma-lab/) · [**Live dashboard**](https://stem-arma-lab.streamlit.app/) · [**Deployment guide**](DEPLOYMENT.md)
+[**Project website**](https://aderovick.github.io/stem-arma-lab/) · [**Live dashboard**](https://textpulse-forecast-lab.streamlit.app/) · [**Deployment guide**](DEPLOYMENT.md)
 
-The repository contains two connected experiences: a responsive GitHub Pages landing page in `index.html`, and the interactive Streamlit dashboard launched from `streamlit_app.py`.
+The repository contains two connected experiences: an interactive GitHub Pages sample in `index.html`, and the interactive Streamlit dashboard launched from `streamlit_app.py`.
 
 ![TextPulse architecture](assets/architecture.svg)
+
+## Interactive sample
+
+[Try the topic explorer](https://aderovick.github.io/stem-arma-lab/#explorer) by [Victor Odhiambo Adero](https://aderovick.github.io/portfolio/). Select a topic and complete weeks or months. For each of the last 12 periods, the explorer compares the mean of the preceding four counts with the last count. Download the observed and predicted values to check the errors. The 730 bundled documents are synthetic, and the explorer uses exact word matches. The full Streamlit app adds file uploads, stemming and ARIMA forecasting.
+
+For a local preview run `python -m http.server 8080 --bind 127.0.0.1` at the root. Check the browser calculations with `node --test tests/topics.test.js` using Node.js 22 or later.
 
 ## Why this project matters
 
@@ -27,7 +33,7 @@ Organizations often collect text with timestamps—support tickets, customer fee
 - The dashboard suggests frequent searchable topics without downloading an NLTK corpus.
 - Forecasting supports manual ARIMA orders and automatic backtested model selection.
 - A naive baseline is included so statistical models must demonstrate real improvement.
-- Results include MAE, RMSE, sMAPE, confidence intervals, residual diagnostics, AIC, and BIC.
+- Results include MAE, RMSE, sMAPE, prediction intervals, residual diagnostics, AIC, and BIC.
 - Aggregated data and forecasts can be downloaded as CSV files.
 - The project includes tests, CI checks, Docker support, and a Streamlit Cloud entry point.
 
@@ -213,16 +219,15 @@ Open `http://localhost:8501` in a browser.
 
 ## Modelling notes
 
-The automatic workflow backtests a compact set of ARMA/ARIMA candidates and a naive baseline on the most recent observations. The successful model with the lowest RMSE is selected, using MAE and sMAPE as tie-breakers. Forecast values and confidence limits are clipped at zero because topic mentions are non-negative counts.
+Automatic mode reserves the last 2–14 observations for a final test. With sufficient history, it ranks candidate models on earlier expanding windows using pooled RMSE. The selected method and the last-value benchmark then predict the same untouched final window. The final forecast refits using the latest history. Short or constant series can use the baseline without tuning. Diagnostics include downloadable predictions so you can check individual errors.
 
-This application is an analytical learning and decision-support tool. Forecast accuracy depends on data volume, temporal consistency, topic frequency, and structural changes in the underlying process. Confidence intervals describe model uncertainty; they do not guarantee future outcomes.
+This application is an analytical learning and decision-support tool. Forecast accuracy depends on data volume, temporal consistency, topic frequency, and structural changes in the underlying process. Prediction intervals depend on the model assumptions and can miss future observations.
 
 ## Possible future extensions
 
 - sentiment trends alongside topic frequency,
 - lemmatization with a packaged language model,
 - seasonal models and count-specific forecasting,
-- rolling-origin cross-validation,
 - user-defined stopword lists,
 - saved analysis sessions,
 - PDF or HTML report generation,

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from statistics import NormalDist
 from typing import Any
 
 import numpy as np
 import pandas as pd
+from statsmodels.tools.sm_exceptions import ConvergenceWarning
 from statsmodels.tsa.arima.model import ARIMA
 
 
@@ -23,23 +25,35 @@ class ForecastBundle:
     fitted_model: Any | None
     metrics: dict[str, float]
     comparison: pd.DataFrame
+    confidence: float = 0.95
+    baseline_metrics: dict[str, float] = field(default_factory=dict)
+    test_predictions: pd.DataFrame = field(default_factory=pd.DataFrame)
+    selection_note: str = ""
 
 
 def validate_series(series: pd.Series, minimum_points: int = 12) -> pd.Series:
     """Return a clean numeric series or raise a user-friendly error."""
     if series is None or len(series) == 0:
         raise ValueError("The selected topic produced an empty time series.")
-    clean = pd.to_numeric(series, errors="coerce").dropna().astype(float)
+    clean = pd.to_numeric(series, errors="coerce").astype(float)
     if len(clean) < minimum_points:
         raise ValueError(
             f"At least {minimum_points} time periods are required; only {len(clean)} were found."
         )
     if not np.isfinite(clean.to_numpy()).all():
         raise ValueError("The time series contains non-finite values.")
+    if (clean < 0).any():
+        raise ValueError("Topic counts must be nonnegative.")
     if clean.sum() <= 0:
         raise ValueError("The selected topic has no occurrences in the chosen period.")
     if not isinstance(clean.index, pd.DatetimeIndex):
         raise ValueError("The time series must use a DatetimeIndex.")
+    if clean.index.hasnans or not clean.index.is_unique or not clean.index.is_monotonic_increasing:
+        raise ValueError("Use unique, increasing dates with no missing timestamps.")
+    freq = clean.index.freq or pd.infer_freq(clean.index)
+    if not freq:
+        raise ValueError("The time series must follow a regular calendar frequency without gaps.")
+    clean.index = pd.DatetimeIndex(clean.index, freq=freq)
     return clean
 
 
@@ -52,6 +66,10 @@ def calculate_metrics(
     predicted_values = np.asarray(predicted, dtype=float)
     if actual_values.shape != predicted_values.shape:
         raise ValueError("Actual and predicted values must have the same shape.")
+    if actual_values.size == 0 or not (
+        np.isfinite(actual_values).all() and np.isfinite(predicted_values).all()
+    ):
+        raise ValueError("Scoring requires finite, nonempty observations and predictions.")
     error = actual_values - predicted_values
     mae = float(np.mean(np.abs(error)))
     rmse = float(np.sqrt(np.mean(np.square(error))))
@@ -68,28 +86,30 @@ def calculate_metrics(
 def _future_index(series: pd.Series, steps: int) -> pd.DatetimeIndex:
     frequency = series.index.freq or pd.infer_freq(series.index)
     if frequency is None:
-        frequency = "D"
-    offset = pd.tseries.frequencies.to_offset(frequency)
-    return pd.date_range(series.index[-1] + offset, periods=steps, freq=frequency)
+        raise ValueError("Cannot infer a regular forecast frequency.")
+    return pd.date_range(series.index[-1], periods=steps + 1, freq=frequency)[1:]
 
 
 def fit_arima(series: pd.Series, order: tuple[int, int, int]):
     """Fit an ARIMA-family model with guarded warnings and validation."""
-    clean = validate_series(series)
+    # Backtest windows can be shorter than the 12 observations required by the UI.
+    clean = validate_series(series, minimum_points=8)
     p, d, q = order
     if min(p, d, q) < 0:
         raise ValueError("ARIMA order values cannot be negative.")
     if p + q > max(1, len(clean) // 4):
         raise ValueError("The selected p and q values are too large for this dataset.")
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
+        # Non-convergence is handled explicitly below; preserve other warnings.
+        warnings.simplefilter("ignore", ConvergenceWarning)
         model = ARIMA(
             clean,
             order=order,
-            enforce_stationarity=False,
-            enforce_invertibility=False,
         )
-        return model.fit(method_kwargs={"maxiter": 60})
+        fitted = model.fit(method_kwargs={"maxiter": 80})
+    if not fitted.mle_retvals.get("converged", False) or not np.isfinite(fitted.params).all():
+        raise ValueError(f"ARIMA{order} did not converge. Try a simpler model.")
+    return fitted
 
 
 def _forecast_arima(
@@ -105,36 +125,34 @@ def _forecast_arima(
     interval = result.conf_int(alpha=alpha)
     lower = pd.Series(interval.iloc[:, 0].to_numpy(), index=mean.index)
     upper = pd.Series(interval.iloc[:, 1].to_numpy(), index=mean.index)
+    if not np.isfinite([mean, lower, upper]).all():
+        raise ValueError("The fitted model produced non-finite intervals. Try a simpler order.")
     return mean.clip(lower=0), lower.clip(lower=0), upper.clip(lower=0), fitted
 
 
-def _forecast_naive(series: pd.Series, steps: int) -> tuple[pd.Series, pd.Series, pd.Series]:
+def _forecast_naive(
+    series: pd.Series, steps: int, confidence: float = 0.95
+) -> tuple[pd.Series, pd.Series, pd.Series]:
     clean = validate_series(series)
     future = _future_index(clean, steps)
     last_value = float(clean.iloc[-1])
     differences = clean.diff().dropna()
     spread = float(differences.std()) if len(differences) > 1 else 0.0
     horizon_scale = np.sqrt(np.arange(1, steps + 1))
+    quantile = NormalDist().inv_cdf((1.0 + confidence) / 2.0)
     mean = pd.Series(np.repeat(last_value, steps), index=future)
-    lower = pd.Series(np.maximum(0, last_value - 1.96 * spread * horizon_scale), index=future)
-    upper = pd.Series(last_value + 1.96 * spread * horizon_scale, index=future)
+    lower = pd.Series(np.maximum(0, last_value - quantile * spread * horizon_scale), index=future)
+    upper = pd.Series(last_value + quantile * spread * horizon_scale, index=future)
     return mean, lower, upper
 
 
-def _backtest(
-    series: pd.Series,
-    order: tuple[int, int, int] | None,
-    test_size: int,
-) -> dict[str, float]:
-    train = series.iloc[:-test_size]
-    actual = series.iloc[-test_size:]
+def _predict_from(
+    history: pd.Series, order: tuple[int, int, int] | None, horizon: int
+) -> np.ndarray:
     if order is None:
-        predicted = np.repeat(float(train.iloc[-1]), test_size)
-    else:
-        fitted = fit_arima(train, order)
-        predicted = fitted.forecast(steps=test_size).to_numpy()
-    predicted = np.maximum(0, np.asarray(predicted, dtype=float))
-    return calculate_metrics(actual.to_numpy(), predicted)
+        return np.repeat(float(history.iloc[-1]), horizon)
+    model = fit_arima(history.tail(365), order)
+    return np.maximum(0, np.asarray(model.forecast(steps=horizon), dtype=float))
 
 
 def compare_models(
@@ -142,58 +160,40 @@ def compare_models(
     candidate_orders: list[tuple[int, int, int]] | None = None,
     test_size: int | None = None,
 ) -> pd.DataFrame:
-    """Backtest a compact model set and rank successful candidates by RMSE."""
-    clean = validate_series(series, minimum_points=20)
-    # Keep model selection responsive on long daily datasets while preserving
-    # the most recent behaviour that is most relevant to short-term forecasts.
-    evaluation_series = clean.tail(365)
+    """Rank models on rolling validation windows of the supplied development data."""
+    clean = validate_series(series, minimum_points=16).tail(365)
     if candidate_orders is None:
-        candidate_orders = [
-            (1, 0, 0),
-            (0, 0, 1),
-            (1, 0, 1),
-            (1, 1, 0),
-            (0, 1, 1),
-        ]
+        candidate_orders = [(1, 0, 0), (0, 0, 1), (1, 0, 1), (1, 1, 0), (0, 1, 1)]
     if test_size is None:
-        test_size = min(14, max(4, len(evaluation_series) // 5))
-    if len(evaluation_series) - test_size < 12:
+        test_size = min(14, max(2, len(clean) // 5), (len(clean) - 12) // 2)
+    if not isinstance(test_size, (int, np.integer)) or test_size < 1:
+        raise ValueError("The validation window must be a positive number of periods.")
+    folds = min(3, (len(clean) - 12) // test_size)
+    if folds < 1:
         raise ValueError("Not enough training observations remain for backtesting.")
-
-    rows: list[dict[str, object]] = []
-    candidates: list[tuple[str, tuple[int, int, int] | None]] = [("Naive", None)]
-    candidates.extend((f"ARIMA{order}", order) for order in candidate_orders)
-
-    for name, order in candidates:
+    origins = range(len(clean) - folds * test_size, len(clean), test_size)
+    actual = clean.iloc[-folds * test_size:].to_numpy()
+    rows = []
+    for order in [None, *candidate_orders]:
+        row = {
+            "Model": "Naive" if order is None else f"ARIMA{order}",
+            "Order": "—" if order is None else str(order),
+            "Origins": folds,
+            "Periods per origin": test_size,
+        }
         try:
-            metrics = _backtest(evaluation_series, order, test_size)
-            rows.append(
-                {
-                    "Model": name,
-                    "Order": "—" if order is None else str(order),
-                    **metrics,
-                    "Status": "OK",
-                }
-            )
-        except Exception as exc:
-            rows.append(
-                {
-                    "Model": name,
-                    "Order": "—" if order is None else str(order),
-                    "MAE": np.nan,
-                    "RMSE": np.nan,
-                    "sMAPE": np.nan,
-                    "Status": f"Skipped: {exc}",
-                }
-            )
-
-    comparison = pd.DataFrame(rows)
-    successful = comparison[comparison["Status"].eq("OK")]
-    if successful.empty:
-        raise ValueError("None of the candidate forecasting models could be fitted.")
-    ranking = successful.sort_values(["RMSE", "MAE", "sMAPE"]).index.tolist()
-    skipped = comparison[~comparison["Status"].eq("OK")].index.tolist()
-    return comparison.loc[ranking + skipped].reset_index(drop=True)
+            forecast = np.concatenate([
+                _predict_from(clean.iloc[:end], order, test_size) for end in origins
+            ])
+            row.update(calculate_metrics(actual, forecast))
+            row["Status"] = "OK"
+        except (ValueError, RuntimeError, np.linalg.LinAlgError, ArithmeticError) as exc:
+            # A model must complete every fold; scoring a subset would bias the ranking.
+            row.update(MAE=np.nan, RMSE=np.nan, sMAPE=np.nan, Status=f"Skipped: {exc}")
+        rows.append(row)
+    return pd.DataFrame(rows).sort_values(
+        ["RMSE", "MAE", "sMAPE"], kind="stable", na_position="last", ignore_index=True
+    )
 
 
 def create_forecast(
@@ -203,53 +203,50 @@ def create_forecast(
     automatic: bool = True,
     confidence: float = 0.95,
 ) -> ForecastBundle:
-    """Create a manual or automatically selected forecast with diagnostics."""
+    """Tune only on earlier data, evaluate once, then fit the operational forecast."""
     clean = validate_series(series)
-    if steps < 1 or steps > 365:
+    if not isinstance(steps, (int, np.integer)) or not 1 <= steps <= 365:
         raise ValueError("Forecast steps must be between 1 and 365.")
     if not 0.5 < confidence < 1.0:
         raise ValueError("Confidence must be between 0.5 and 1.0.")
-
+    horizon = min(14, max(2, len(clean) // 5))
+    development, test = clean.iloc[:-horizon], clean.iloc[-horizon:]
     comparison = pd.DataFrame()
-    selected_order = order
-    selected_name = ""
-    metrics: dict[str, float] = {}
-
-    if automatic:
-        comparison = compare_models(clean)
-        winner = comparison.iloc[0]
-        selected_name = str(winner["Model"])
-        metrics = {key: float(winner[key]) for key in ("MAE", "RMSE", "sMAPE")}
-        if selected_name == "Naive":
-            selected_order = None
-        else:
-            order_text = str(winner["Order"]).strip("()")
-            selected_order = tuple(int(value.strip()) for value in order_text.split(","))
-    else:
+    if not automatic:
         if order is None:
             raise ValueError("Provide an ARIMA order for manual forecasting.")
-        selected_name = f"ARIMA{order}"
-        test_size = min(14, max(4, len(clean) // 5))
-        metrics = _backtest(clean, order, test_size)
-        comparison = pd.DataFrame(
-            [{"Model": selected_name, "Order": str(order), **metrics, "Status": "OK"}]
+        note = "Manual order. No tuning took place."
+    elif len(clean) < 20 or development.nunique() == 1:
+        order = None
+        note = "Used the last value because the training series was constant or too short for tuning."
+    else:
+        comparison = compare_models(development, test_size=min(horizon, (len(development) - 12) // 2))
+        winner = comparison.iloc[0]
+        order = None
+        if winner["Model"] != "Naive":
+            order = tuple(map(int, winner["Order"].strip("()").split(",")))
+        note = (
+            f"Selected by pooled validation RMSE across {winner['Origins']} earlier windows "
+            f"of {winner['Periods per origin']} periods. The final test was excluded from selection."
         )
 
-    if selected_order is None:
-        forecast, lower, upper = _forecast_naive(clean, steps)
+    model_name = "Naive" if order is None else f"ARIMA{order}"
+    baseline = _predict_from(development, None, horizon)
+    predicted = baseline if order is None else _predict_from(development, order, horizon)
+    metrics = calculate_metrics(test, predicted)
+    baseline_metrics = calculate_metrics(test, baseline)
+    predictions = pd.DataFrame(
+        {"Actual": test, "Selected": predicted, "Last value": baseline}, index=test.index
+    )
+    if order is None:
+        forecast, lower, upper = _forecast_naive(clean.tail(365), steps, confidence)
         fitted = None
     else:
-        forecast, lower, upper, fitted = _forecast_arima(
-            clean, selected_order, steps, confidence
-        )
+        forecast, lower, upper, fitted = _forecast_arima(clean.tail(365), order, steps, confidence)
 
     return ForecastBundle(
-        model_name=selected_name,
-        order=selected_order,
-        forecast=forecast,
-        lower=lower,
-        upper=upper,
-        fitted_model=fitted,
-        metrics=metrics,
-        comparison=comparison,
+        model_name=model_name, order=order, forecast=forecast,
+        lower=lower, upper=upper, fitted_model=fitted,
+        metrics=metrics, comparison=comparison, confidence=confidence,
+        baseline_metrics=baseline_metrics, test_predictions=predictions, selection_note=note,
     )

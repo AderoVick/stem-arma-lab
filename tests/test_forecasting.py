@@ -1,5 +1,8 @@
 import numpy as np
 import pandas as pd
+import pytest
+
+from src import forecasting
 
 from src.forecasting import calculate_metrics, compare_models, create_forecast
 
@@ -41,3 +44,72 @@ def test_model_comparison_includes_naive_baseline():
     )
     assert "Naive" in comparison["Model"].tolist()
     assert comparison.iloc[0]["Status"] == "OK"
+
+
+def test_final_test_does_not_affect_selection(monkeypatch):
+    original = make_series(48)
+    altered = original.copy()
+    altered.iloc[-9:] += 100
+    comparison = forecasting.compare_models
+
+    def small_set(series, **kwargs):
+        assert series.index[-1] < original.index[-9]
+        return comparison(series, candidate_orders=[(1, 0, 0)], **kwargs)
+
+    monkeypatch.setattr(forecasting, "compare_models", small_set)
+    a = create_forecast(original)
+    b = create_forecast(altered)
+    pd.testing.assert_frame_equal(a.comparison, b.comparison)
+    assert a.comparison.iloc[0]["Origins"] >= 2
+    assert a.metrics != b.metrics
+    assert a.model_name == b.model_name
+    assert len(a.test_predictions) == 9
+    assert a.test_predictions["Selected"].equals(b.test_predictions["Selected"])
+    assert a.baseline_metrics == calculate_metrics(
+        original.iloc[-9:], np.repeat(original.iloc[-10], 9)
+    )
+
+
+def test_short_manual_forecast_and_naive_fallback():
+    series = make_series(12)
+    manual = create_forecast(series, automatic=False, order=(1, 0, 0))
+    assert len(manual.test_predictions) == 2
+    assert np.isfinite(manual.metrics["MAE"])
+    assert create_forecast(series).model_name == "Naive"
+    with pytest.raises(ValueError, match="At least 12"):
+        create_forecast(series.iloc[:-1])
+
+
+def test_naive_interval_scales_with_selected_confidence():
+    series = make_series(16)
+    high = create_forecast(series, confidence=.99)
+    low = create_forecast(series, confidence=.80)
+    assert high.model_name == low.model_name == "Naive"
+    assert (high.upper > low.upper).all()
+    assert high.confidence == .99
+
+
+def test_constant_monthly_series_is_stable():
+    series = pd.Series(3, index=pd.date_range("2023-01-01", periods=36, freq="MS"))
+    result = create_forecast(series)
+    assert result.forecast.index[0] == pd.Timestamp("2026-01-01")
+    assert result.metrics["MAE"] == 0
+    assert (result.upper == result.lower).all()
+
+
+def test_irregular_missing_and_duplicate_data_are_rejected():
+    series = make_series()
+    for s in (series.drop(series.index[9]), series.iloc[::-1],
+              pd.concat([series, series[-1:]]), series.mask(series.index == series.index[5])):
+        with pytest.raises(ValueError):
+            create_forecast(s)
+
+
+def test_nonconverged_model_is_skipped(monkeypatch):
+    class BadFit:
+        mle_retvals = {"converged": False}
+
+    monkeypatch.setattr(forecasting.ARIMA, "fit", lambda *a, **kw: BadFit())
+    comparison = compare_models(make_series(), candidate_orders=[(1, 0, 0)])
+    assert comparison.iloc[0].Model == "Naive"
+    assert "did not converge" in comparison.iloc[1].Status

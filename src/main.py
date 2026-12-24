@@ -49,7 +49,9 @@ def run(
     print(f"Rows analyzed: {report.output_rows}")
     print(f"Topic: {topic}")
     print(f"Selected model: {bundle.model_name}")
-    print(f"RMSE: {bundle.metrics['RMSE']:.3f}")
+    print(bundle.selection_note)
+    print(f"Last-value test RMSE: {bundle.baseline_metrics['RMSE']:.3f}")
+    print(f"Selected test RMSE: {bundle.metrics['RMSE']:.3f}")
     print(f"Saved results to: {output_path}")
 
 

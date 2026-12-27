@@ -58,6 +58,7 @@
 
       <nav class="primary-nav" id="primary-nav" aria-label="Primary navigation">
         <a href="#features">Features</a>
+        <a href="#research">Research</a>
         <a href="#workflow">Workflow</a>
         <a href="#architecture">Architecture</a>
         <a href="#use-cases">Use cases</a>
@@ -125,6 +126,43 @@
         <span>Python</span><span>Pandas</span><span>NLTK</span><span>Statsmodels</span><span>Plotly</span><span>Streamlit</span><span>Pytest</span><span>Docker</span>
       </div>
     </section>
+
+<!-- research:start -->
+    <section class="section-pad section-tint" id="research" aria-labelledby="research-title">
+      <div class="container">
+        <div class="section-heading reveal">
+          <div class="eyebrow"><span></span> Research · working paper</div>
+          <h2 id="research-title">How good are these forecasts?</h2>
+          <p>The working paper <a class="inline-link" href="paper.html"><em>Counting words, forecasting trends: a known-truth evaluation of automatic ARIMA forecasts for topic counts in dated text</em></a> checks TextPulse's forecasts on 40 synthetic datasets whose true process is known, so every forecast is scored against the truth instead of one noisy outcome.</p>
+        </div>
+        <div class="research-stats reveal">
+          <article class="feature-card">
+            <div class="icon-wrap" aria-hidden="true">W</div>
+            <h3>0.81× the RMSE of the last value</h3>
+            <p>Automatic ARIMA was the most accurate practical method for weekly counts, and its 95% intervals held the count 95.0% of the time.</p>
+          </article>
+          <article class="feature-card">
+            <div class="icon-wrap" aria-hidden="true">D</div>
+            <h3>The yardstick picks the winner</h3>
+            <p>For daily counts ARIMA had the lower squared error but the last value the lower absolute error (0.33 against 0.35), because a day's count is 0 or 1.</p>
+          </article>
+          <article class="feature-card">
+            <div class="icon-wrap" aria-hidden="true">!</div>
+            <h3>Drop the unfinished week</h3>
+            <p>With one day of a new week in the data, next week's forecast was 34% too low with ARIMA and 87% too low with the last value.</p>
+          </article>
+        </div>
+        <p class="research-note reveal">All data in the study are synthetic. 27 December 2026.</p>
+        <div class="research-links reveal">
+          <a class="button" href="paper.html">Read the paper</a>
+          <a class="button button-ghost-dark" href="paper.pdf">PDF</a>
+          <a class="button button-ghost-dark" href="brief.html">Two-page brief</a>
+          <a class="button button-ghost-dark" href="CITATION.bib" download>Cite (BibTeX)</a>
+          <a class="button button-ghost-dark" href="https://github.com/AderoVick/stem-arma-lab#reproduce-the-study" target="_blank" rel="noreferrer">Code and data</a>
+        </div>
+      </div>
+    </section>
+<!-- research:end -->
 
     <section class="section-pad" id="features">
       <div class="container">
@@ -251,6 +289,8 @@
         <a href="https://aderovick.github.io/portfolio/">Portfolio</a>
         <a href="https://github.com/AderoVick/stem-arma-lab">Repository</a>
         <a href="https://github.com/AderoVick/stem-arma-lab#readme">Documentation</a>
+        <a href="paper.html">Working paper</a>
+        <a href="brief.html">Research brief</a>
         <a href="LICENSE">MIT License</a>
       </div>
     </div>

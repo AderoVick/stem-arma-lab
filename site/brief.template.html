@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brief: can you trust a forecast of topic mentions? | Victor Odhiambo Adero</title>
+  <meta name="description" content="A two-page summary of a known-truth evaluation of TextPulse's topic-count forecasts: where automatic ARIMA helps, why the error measure matters for small counts, and why an unfinished final week ruins the forecast.">
+  <meta name="author" content="Victor Odhiambo Adero">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="{{base_url}}brief.html">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="{{base_url}}brief.html">
+  <meta property="og:title" content="Can you trust a forecast of topic mentions?">
+  <meta property="og:image" content="{{base_url}}figures/fig5_partial.png">
+  <meta property="og:image:alt" content="Forecast bias when the data end part-way through a week or a month">
+  <meta property="article:published_time" content="{{date_iso}}">
+  <link rel="stylesheet" href="assets/paper.css">
+  <style>@media print { @page { size: A4; margin: 12mm 15mm 13mm; } }</style>
+</head>
+<body class="brief">
+<nav class="top" aria-label="Site">
+  <div class="wide">
+    <a href="https://aderovick.github.io/">AderoVick · Victor Odhiambo Adero</a>
+    <div class="links"><a href="index.html">TextPulse</a><a href="index.html#explorer">Explorer</a><a href="paper.html">Paper</a><a href="paper.pdf">PDF</a><a href="CITATION.bib" download>BibTeX</a></div>
+  </div>
+</nav>
+<main>
+  <header class="paper wrap">
+    <div class="kicker">Brief for analysts, product teams and managers</div>
+    <h1>Can you trust a forecast of topic mentions?</h1>
+    <div class="meta">From the working paper <a href="paper.html"><em>{{short_title}}</em></a> by <a href="https://aderovick.github.io/portfolio/">Victor Odhiambo Adero</a> · {{date_text}}</div>
+    <div class="publication-links">{{doi_link}}<a href="paper.html">Full paper</a><a href="paper.pdf">PDF</a><a href="CITATION.bib" download>BibTeX</a><a href="{{repo_url}}">GitHub</a></div>
+  </header>
+
+  <section class="wrap">
+    <h2>The question</h2>
+    <p>Support tickets, reviews, incident reports and news items all carry a date. Count how often a word such as "outage" appears each week and you get a time series that tools like <a href="index.html">TextPulse Forecast Lab</a> can forecast, with a range of likely values. With real data nobody knows the true answer, so a forecast is judged on one noisy backtest. This study used synthetic data whose true process is known, so every forecast could be checked against the truth.</p>
+
+    <h2>What was tested</h2>
+    <p>{{seeds}} synthetic two-year datasets, six topics each, counted by day, week and month. At many points in time, four methods forecast the next periods: the app's <strong>automatic ARIMA</strong> model, the app's <strong>last value</strong>, the <strong>mean of the last four periods</strong> (the method of the website's explorer), and an <strong>oracle</strong> that knows the true probabilities and shows the error no method can avoid.</p>
+
+    <div class="tiles">
+      <div class="tile"><strong>{{relrmse_W_auto}}×</strong><span>weekly forecast error of automatic ARIMA relative to the last value (RMSE)</span></div>
+      <div class="tile"><strong>{{cov95_W_auto}}%</strong><span>of weekly counts fell inside ARIMA's 95% range: close to the promised 95%</span></div>
+      <div class="tile"><strong>{{pbias_W_naive_1}}%</strong><span>bias of the last-value forecast when the data end one day into a new week</span></div>
+    </div>
+
+    <h2>What we found</h2>
+    <ol class="recs">
+      <li><strong>Weekly forecasts work.</strong> Automatic ARIMA was the most accurate practical method for weekly counts, and its 80% and 95% ranges held the true count about as often as promised ({{cov80_W_auto}}% and {{cov95_W_auto}}%).</li>
+      <li><strong>Trends are followed slowly.</strong> The models the app usually picks pull a forecast back towards the past average. Weekly forecasts for rising topics were too low ({{tbias_W_auto_climate}}% for “climate”) and for falling ones too high ({{tbias_W_auto_health}}% for “health”). They were still more accurate than the last value, which tracks the level but jumps about more.</li>
+      <li><strong>For daily counts, the yardstick decides the winner.</strong> A topic is mentioned 0 or 1 times a day. Measured by squared error, ARIMA wins; measured by absolute error, the crude last value wins ({{mae_D_naive}} against {{mae_D_auto}}), because absolute error rewards guessing 0 or 1. Both statements are true: the measure, not the method, decides the winner.</li>
+      <li><strong>Two years of monthly data are too few.</strong> The app needs 20 months before it tunes a model, so it fell back to the last value at {{choose_naive_ME}}% of monthly forecast points; the four-month mean did better.</li>
+      <li><strong>An unfinished week drags the forecast down.</strong> The app counts the current, incomplete week as if it were a full one. With one day of a new week in the data, next week's forecast was {{pbias_W_auto_1_abs}}% too low with ARIMA and {{pbias_W_naive_1_abs}}% too low with the last value.</li>
+      <li><strong>A 12-week scorecard is weak evidence.</strong> The explorer's 12-week comparison of two simple methods agreed with the expected comparison over the same weeks in {{explorer_agree_W}}% of cases; the rest were wrong or tied.</li>
+    </ol>
+
+    <figure class="paper-figure">
+      <img src="figures/fig5_partial.png" alt="Line chart: forecast bias is near zero when the data end with a complete week, and strongly negative when only one to three days of a new week are included, especially for the last-value method.">
+      <figcaption>Bias of next period's forecast when the data end part-way through a week (left) or month (right). Black dashes mark the exact expected bias of the last value.</figcaption>
+    </figure>
+
+    <h2>What to do</h2>
+    <ul>
+      <li>Drop the current, unfinished week or month before forecasting.</li>
+      <li>Judge forecasts of small counts by squared error and by an interval score, which rewards ranges that are both narrow and right, not by absolute or percentage error alone.</li>
+      <li>Aggregate two years of text by week; use months only with longer histories.</li>
+      <li>Distrust rankings from a dozen periods; backtest over as many forecast points as the data allow.</li>
+      <li>For a topic with a clear trend, check the automatic forecast against the last value.</li>
+    </ul>
+
+    <h2>Caveats</h2>
+    <p>All data are synthetic: days are independent and every topic follows a fixed pattern. Real text is messier, and rankings may differ. The results describe this app's procedure, not every forecasting tool. The code reruns every number.</p>
+
+    <div class="cta">
+      <p><strong>Monitoring topics in your own text?</strong> <a href="https://textpulse-forecast-lab.streamlit.app/">Open the dashboard</a>, <a href="index.html#explorer">try the explorer</a>, <a href="{{repo_url}}">get the code</a> or <a href="https://aderovick.github.io/#contact">contact Victor</a> to design or review a forecasting workflow.</p>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap">© 2026 <a href="https://aderovick.github.io/portfolio/">Victor Odhiambo Adero</a>. Paper, figures and data CC BY 4.0; code MIT. · <a href="{{repo_url}}">Source on GitHub</a></div>
+</footer>
+</body>
+</html>

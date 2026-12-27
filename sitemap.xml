@@ -5,4 +5,19 @@
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
+  <url>
+    <loc>https://aderovick.github.io/stem-arma-lab/paper.html</loc>
+    <lastmod>2026-12-27</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://aderovick.github.io/stem-arma-lab/paper.pdf</loc>
+    <lastmod>2026-12-27</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://aderovick.github.io/stem-arma-lab/brief.html</loc>
+    <lastmod>2026-12-27</lastmod>
+    <priority>0.8</priority>
+  </url>
 </urlset>

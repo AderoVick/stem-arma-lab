@@ -1,0 +1,92 @@
+{
+  "experiment_1": {
+    "seeds": [
+      1,
+      40
+    ],
+    "design": {
+      "D": {
+        "horizon": 14,
+        "first": 365,
+        "step": 14
+      },
+      "W": {
+        "horizon": 8,
+        "first": 52,
+        "step": 1
+      },
+      "ME": {
+        "horizon": 3,
+        "first": 12,
+        "step": 1
+      }
+    },
+    "levels": [
+      0.8,
+      0.95
+    ],
+    "methods": [
+      "auto",
+      "naive",
+      "mean4",
+      "oracle"
+    ],
+    "case_seed": 42
+  },
+  "experiment_2": {
+    "seeds": [
+      1,
+      20
+    ],
+    "design": {
+      "W": {
+        "origins": [
+          60,
+          68,
+          76,
+          84,
+          92,
+          100
+        ],
+        "extra_days": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "ME": {
+        "origins": [
+          14,
+          16,
+          18,
+          20
+        ],
+        "extra_days": [
+          0,
+          7,
+          14,
+          21
+        ]
+      }
+    }
+  },
+  "workers": 10,
+  "wall_hours_this_run": 0.78,
+  "finished_utc": "2026-12-27T14:20:37Z",
+  "python": "3.12.14",
+  "packages": {
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1",
+    "statsmodels": "0.14.6"
+  },
+  "platform": "Windows-11-10.0.26320-SP0",
+  "cpu_hours": {
+    "exp1": 10.52,
+    "exp2": 1.78
+  }
+}

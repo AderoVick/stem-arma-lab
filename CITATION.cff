@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use this software, its synthetic data or the findings, please cite it as below."
+title: "TextPulse Forecast Lab"
+abstract: "An application that turns dated text into topic counts and forecasts them with automatically selected ARIMA models, with a known-truth evaluation of its forecasts on synthetic data."
+authors:
+  - family-names: Adero
+    given-names: Victor Odhiambo
+    orcid: "https://orcid.org/0009-0004-9707-9954"
+version: 2.2.0
+date-released: 2026-12-27
+repository-code: "https://github.com/AderoVick/stem-arma-lab"
+url: "https://aderovick.github.io/stem-arma-lab/"
+license: MIT
+preferred-citation:
+  type: report
+  license: CC-BY-4.0
+  title: "Counting words, forecasting trends: a known-truth evaluation of automatic ARIMA forecasts for topic counts in dated text"
+  authors:
+    - family-names: Adero
+      given-names: Victor Odhiambo
+      orcid: "https://orcid.org/0009-0004-9707-9954"
+  year: 2026
+  url: "https://aderovick.github.io/stem-arma-lab/paper.html"
+  institution:
+    name: "AderoVick working papers"
+keywords:
+  - forecast evaluation
+  - count time series
+  - prediction intervals
+  - calibration
+  - ARIMA
+  - rolling-origin backtest
+  - topic monitoring
+  - text analytics
+  - natural language processing
+  - simulation study

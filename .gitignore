@@ -11,3 +11,7 @@ outputs/
 *.log
 coverage.xml
 htmlcov/
+
+# research study: per-seed working files and the Zenodo upload bundle
+results/work/
+deposit/*.zip

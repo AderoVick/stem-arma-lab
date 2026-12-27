@@ -29,6 +29,7 @@ class ForecastBundle:
     baseline_metrics: dict[str, float] = field(default_factory=dict)
     test_predictions: pd.DataFrame = field(default_factory=pd.DataFrame)
     selection_note: str = ""
+    skipped_models: tuple[str, ...] = ()
 
 
 def validate_series(series: pd.Series, minimum_points: int = 12) -> pd.Series:
@@ -196,6 +197,12 @@ def compare_models(
     )
 
 
+def _parse_order(model_name: str) -> tuple[int, int, int]:
+    """Turn a comparison label such as "ARIMA(1, 0, 0)" back into an order."""
+    p, d, q = (int(part) for part in model_name.removeprefix("ARIMA").strip("()").split(","))
+    return p, d, q
+
+
 def create_forecast(
     series: pd.Series,
     steps: int = 7,
@@ -215,38 +222,66 @@ def create_forecast(
     if not automatic:
         if order is None:
             raise ValueError("Provide an ARIMA order for manual forecasting.")
+        candidates: list[tuple[int, int, int] | None] = [order]
         note = "Manual order. No tuning took place."
     elif len(clean) < 20 or development.nunique() == 1:
-        order = None
+        candidates = [None]
         note = "Used the last value because the training series was constant or too short for tuning."
     else:
         comparison = compare_models(development, test_size=min(horizon, (len(development) - 12) // 2))
         winner = comparison.iloc[0]
-        order = None
-        if winner["Model"] != "Naive":
-            order = tuple(map(int, winner["Order"].strip("()").split(",")))
+        # Candidates in ranked order. The last value always fits, so it closes the list.
+        ranked = comparison.loc[comparison["Status"] == "OK", "Model"]
+        candidates = [None if name == "Naive" else _parse_order(name) for name in ranked]
+        if None not in candidates:
+            candidates.append(None)
+        candidates = candidates[: candidates.index(None) + 1]
         note = (
             f"Selected by pooled validation RMSE across {winner['Origins']} earlier windows "
             f"of {winner['Periods per origin']} periods. The final test was excluded from selection."
         )
 
-    model_name = "Naive" if order is None else f"ARIMA{order}"
     baseline = _predict_from(development, None, horizon)
-    predicted = baseline if order is None else _predict_from(development, order, horizon)
+    skipped: list[str] = []
+    reasons: list[str] = []
+    for order in candidates:
+        stage = "the data before the final test"
+        try:
+            if order is None:
+                predicted = baseline
+                stage = "the full history"
+                forecast, lower, upper = _forecast_naive(clean.tail(365), steps, confidence)
+                fitted = None
+            else:
+                predicted = _predict_from(development, order, horizon)
+                stage = "the full history"
+                forecast, lower, upper, fitted = _forecast_arima(clean.tail(365), order, steps, confidence)
+            break
+        except (ValueError, RuntimeError, np.linalg.LinAlgError, ArithmeticError):
+            # A manual order reports its own failure. The last value closes the automatic
+            # list, so if even it fails (no mentions in the last 365 periods) the error stands.
+            if not automatic or order is None:
+                raise
+            # A model that ranked well on the validation windows can still fail to converge
+            # when it is refitted, either for the final test or for the forecast itself;
+            # fall back to the next-ranked model.
+            skipped.append(f"ARIMA{order}")
+            reasons.append(f"ARIMA{order} ranked higher but could not be refitted to {stage}")
+    else:  # pragma: no cover - the loop above always breaks or raises
+        raise RuntimeError("No forecasting model could be fitted.")
+    model_name = "Naive" if order is None else f"ARIMA{order}"
+    if skipped:
+        note += f" {'; '.join(reasons)}, so {model_name} was used."
     metrics = calculate_metrics(test, predicted)
     baseline_metrics = calculate_metrics(test, baseline)
     predictions = pd.DataFrame(
         {"Actual": test, "Selected": predicted, "Last value": baseline}, index=test.index
     )
-    if order is None:
-        forecast, lower, upper = _forecast_naive(clean.tail(365), steps, confidence)
-        fitted = None
-    else:
-        forecast, lower, upper, fitted = _forecast_arima(clean.tail(365), order, steps, confidence)
 
     return ForecastBundle(
         model_name=model_name, order=order, forecast=forecast,
         lower=lower, upper=upper, fitted_model=fitted,
         metrics=metrics, comparison=comparison, confidence=confidence,
         baseline_metrics=baseline_metrics, test_predictions=predictions, selection_note=note,
+        skipped_models=tuple(skipped),
     )

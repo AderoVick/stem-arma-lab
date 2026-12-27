@@ -1,0 +1,20 @@
+{
+  "title": "TextPulse Forecast Lab",
+  "summary": "Count topic words in dated text and forecast them with automatic ARIMA. A known-truth study on synthetic data shows where the forecasts and their intervals can be trusted, why the error measure decides the winner for small counts, and why an unfinished final week biases the forecast.",
+  "category": "Research",
+  "websiteUrl": "https://aderovick.github.io/stem-arma-lab/",
+  "appUrl": "https://textpulse-forecast-lab.streamlit.app/",
+  "paperUrl": "https://aderovick.github.io/stem-arma-lab/paper.html",
+  "status": "Working paper",
+  "paperDoi": "",
+  "featured": true,
+  "topics": [
+    "NLP",
+    "Forecasting",
+    "ARIMA",
+    "Forecast Evaluation",
+    "Count Time Series",
+    "Streamlit",
+    "Python"
+  ]
+}

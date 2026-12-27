@@ -1,0 +1,6 @@
+# Everything needed to rerun the study, rebuild the paper and run the tests.
+-r requirements-dev.txt
+scipy>=1.11,<2.0
+matplotlib>=3.8,<4.0
+markdown>=3.5,<4.0
+pypdf>=4,<7

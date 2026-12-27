@@ -113,3 +113,70 @@ def test_nonconverged_model_is_skipped(monkeypatch):
     comparison = compare_models(make_series(), candidate_orders=[(1, 0, 0)])
     assert comparison.iloc[0].Model == "Naive"
     assert "did not converge" in comparison.iloc[1].Status
+
+
+def test_automatic_forecast_falls_back_when_the_winner_cannot_be_refitted(monkeypatch):
+    # A model can rank first on the validation windows and still fail to converge
+    # on the full history. The automatic forecast must then use the next-ranked model.
+    series = make_series(120)
+    reference = create_forecast(series, steps=4)
+    ranked = reference.comparison.loc[reference.comparison.Status == "OK", "Model"].tolist()
+    assert ranked[0] != "Naive", "the fixture should make an ARIMA model win"
+    real = forecasting._forecast_arima
+    winner = forecasting._parse_order(ranked[0])
+
+    def refit(history, order, steps, confidence):
+        if order == winner:
+            raise ValueError(f"ARIMA{order} did not converge. Try a simpler model.")
+        return real(history, order, steps, confidence)
+
+    monkeypatch.setattr(forecasting, "_forecast_arima", refit)
+    bundle = create_forecast(series, steps=4)
+    assert bundle.skipped_models == (ranked[0],)
+    assert bundle.model_name == ranked[1]
+    assert "could not be refitted to the full history" in bundle.selection_note
+    assert len(bundle.forecast) == 4 and (bundle.upper >= bundle.lower).all()
+    assert reference.skipped_models == ()
+
+
+def test_manual_forecast_still_reports_a_failed_fit(monkeypatch):
+    def refit(history, order, steps, confidence):
+        raise ValueError(f"ARIMA{order} did not converge. Try a simpler model.")
+
+    monkeypatch.setattr(forecasting, "_forecast_arima", refit)
+    with pytest.raises(ValueError, match="did not converge"):
+        create_forecast(make_series(), automatic=False, order=(1, 0, 0))
+
+
+def test_automatic_forecast_falls_back_when_the_winner_fails_before_the_final_test(monkeypatch):
+    # The winner is refitted twice: on the data before the final test, to score it,
+    # and on the full history, to forecast. A failure in the first refit also falls back.
+    series = make_series(120)
+    reference = create_forecast(series, steps=4)
+    ranked = reference.comparison.loc[reference.comparison.Status == "OK", "Model"].tolist()
+    real = forecasting._predict_from
+    winner = forecasting._parse_order(ranked[0])
+
+    development_length = len(series) - min(14, max(2, len(series) // 5))
+
+    def predict(history, order, horizon):
+        # fail only the refit on the whole development part, not the validation windows
+        if order == winner and len(history) == development_length:
+            raise ValueError(f"ARIMA{order} did not converge. Try a simpler model.")
+        return real(history, order, horizon)
+
+    monkeypatch.setattr(forecasting, "_predict_from", predict)
+    bundle = create_forecast(series, steps=4)
+    assert bundle.skipped_models == (ranked[0],)
+    assert bundle.model_name == ranked[1]
+    assert "could not be refitted to the data before the final test" in bundle.selection_note
+
+
+def test_automatic_forecast_reports_when_no_model_can_be_fitted():
+    # A topic with no mentions in the last 365 days cannot be forecast by any candidate,
+    # the last value included; the user gets the validation message, not a crash.
+    rng = np.random.default_rng(1)
+    values = np.concatenate([rng.poisson(3, 40), np.zeros(365)])
+    series = pd.Series(values, index=pd.date_range("2024-01-01", periods=len(values), freq="D"))
+    with pytest.raises(ValueError, match="no occurrences"):
+        create_forecast(series, steps=7)

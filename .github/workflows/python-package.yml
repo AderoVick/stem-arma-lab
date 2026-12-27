@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.13"]
 
     steps:
       - uses: actions/checkout@v4
@@ -29,10 +29,10 @@ jobs:
           pip install -r requirements-dev.txt
 
       - name: Check Python syntax
-        run: python -m compileall src ui streamlit_app.py
+        run: python -m compileall src ui experiments scripts streamlit_app.py
 
       - name: Lint critical errors
-        run: flake8 src ui tests streamlit_app.py --count --select=E9,F63,F7,F82 --show-source --statistics
+        run: flake8 src ui tests experiments scripts streamlit_app.py --count --select=E9,F63,F7,F82 --show-source --statistics
 
       - name: Run tests
         run: python -m pytest

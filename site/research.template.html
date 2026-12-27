@@ -1,0 +1,34 @@
+    <section class="section-pad section-tint" id="research" aria-labelledby="research-title">
+      <div class="container">
+        <div class="section-heading reveal">
+          <div class="eyebrow"><span></span> Research · working paper</div>
+          <h2 id="research-title">How good are these forecasts?</h2>
+          <p>The working paper <a class="inline-link" href="paper.html"><em>{{paper_title}}</em></a> checks TextPulse's forecasts on {{seeds}} synthetic datasets whose true process is known, so every forecast is scored against the truth instead of one noisy outcome.</p>
+        </div>
+        <div class="research-stats reveal">
+          <article class="feature-card">
+            <div class="icon-wrap" aria-hidden="true">W</div>
+            <h3>{{relrmse_W_auto}}× the RMSE of the last value</h3>
+            <p>Automatic ARIMA was the most accurate practical method for weekly counts, and its 95% intervals held the count {{cov95_W_auto}}% of the time.</p>
+          </article>
+          <article class="feature-card">
+            <div class="icon-wrap" aria-hidden="true">D</div>
+            <h3>The yardstick picks the winner</h3>
+            <p>For daily counts ARIMA had the lower squared error but the last value the lower absolute error ({{mae_D_naive}} against {{mae_D_auto}}), because a day's count is 0 or 1.</p>
+          </article>
+          <article class="feature-card">
+            <div class="icon-wrap" aria-hidden="true">!</div>
+            <h3>Drop the unfinished week</h3>
+            <p>With one day of a new week in the data, next week's forecast was {{pbias_W_auto_1_abs}}% too low with ARIMA and {{pbias_W_naive_1_abs}}% too low with the last value.</p>
+          </article>
+        </div>
+        <p class="research-note reveal">All data in the study are synthetic. {{date_text}}{{doi_text}}.</p>
+        <div class="research-links reveal">
+          <a class="button" href="paper.html">Read the paper</a>
+          <a class="button button-ghost-dark" href="paper.pdf">PDF</a>
+          <a class="button button-ghost-dark" href="brief.html">Two-page brief</a>
+          <a class="button button-ghost-dark" href="CITATION.bib" download>Cite (BibTeX)</a>
+          <a class="button button-ghost-dark" href="{{repo_url}}#reproduce-the-study" target="_blank" rel="noreferrer">Code and data</a>
+        </div>
+      </div>
+    </section>

@@ -1,0 +1,98 @@
+{
+  "metadata": {
+    "title": "Counting words, forecasting trends: a known-truth evaluation of automatic ARIMA forecasts for topic counts in dated text",
+    "publication_date": "2026-12-27",
+    "resource_type": {
+      "id": "publication-preprint"
+    },
+    "creators": [
+      {
+        "person_or_org": {
+          "type": "personal",
+          "given_name": "Victor Odhiambo",
+          "family_name": "Adero",
+          "identifiers": [
+            {
+              "scheme": "orcid",
+              "identifier": "0009-0004-9707-9954"
+            }
+          ]
+        }
+      }
+    ],
+    "description": "Tools that turn dated text into topic counts and forecast them are usually judged by one backtest on one dataset, where the true process is unknown. I evaluate TextPulse Forecast Lab, an open-source application that counts topic words in dated documents and forecasts the counts with automatically selected ARIMA models, on synthetic data whose generating process is known. Every topic has a known daily probability of being mentioned, so each count has a known Poisson-binomial distribution and every forecast can be scored exactly against it. Across 40 synthetic two-year datasets (six topics; daily, weekly and monthly counts; 187,920 scored forecasts per method) I compare the application's automatic ARIMA procedure, its last-value method, the mean of the last four periods and an oracle that knows the truth. For weekly counts the automatic procedure had 0.83 times the mean absolute error of the last value and 0.81 times its root mean squared error, and its 80% and 95% intervals covered the count with probability 83.0% and 95.0%. Its mostly stationary models lagged trends: forecasts for the two rising topics were 16% and 17% too low. For daily counts ARIMA had the lower squared error but the last value the lower absolute error (0.33 against 0.35 mentions), because absolute error rewards forecasting 0 or 1. Two years of monthly data were too short for automatic selection, and the mean of the last four months was the most accurate practical method. When the data ended one day into a week, the next week's forecast was 34% too low with automatic ARIMA and 87% too low with the last value, because the application counts the incomplete week as a full one. The study also exposed a failure, now fixed: the automatic procedure stopped with an error when its chosen model could not be refitted, which happened in 18 of the 40 datasets. All data are synthetic; the code, the data and an in-browser explorer are public.",
+    "rights": [
+      {
+        "id": "cc-by-4.0"
+      }
+    ],
+    "languages": [
+      {
+        "id": "eng"
+      }
+    ],
+    "subjects": [
+      {
+        "subject": "forecast evaluation"
+      },
+      {
+        "subject": "count time series"
+      },
+      {
+        "subject": "prediction intervals"
+      },
+      {
+        "subject": "calibration"
+      },
+      {
+        "subject": "ARIMA"
+      },
+      {
+        "subject": "rolling-origin backtest"
+      },
+      {
+        "subject": "topic monitoring"
+      },
+      {
+        "subject": "text analytics"
+      },
+      {
+        "subject": "Poisson-binomial distribution"
+      },
+      {
+        "subject": "simulation study"
+      }
+    ],
+    "version": "2.2.0",
+    "related_identifiers": [
+      {
+        "identifier": "https://github.com/AderoVick/stem-arma-lab",
+        "scheme": "url",
+        "relation_type": {
+          "id": "issupplementedby"
+        },
+        "resource_type": {
+          "id": "software"
+        }
+      },
+      {
+        "identifier": "https://aderovick.github.io/stem-arma-lab/paper.html",
+        "scheme": "url",
+        "relation_type": {
+          "id": "isidenticalto"
+        },
+        "resource_type": {
+          "id": "publication-preprint"
+        }
+      }
+    ],
+    "notes": "Includes the paper (PDF and HTML), a two-page brief, the source of the paper, the experiment code, the saved results and the synthetic data. Code: MIT licence. Paper, figures, data and results: CC BY 4.0."
+  },
+  "access": {
+    "record": "public",
+    "files": "public"
+  },
+  "files": {
+    "enabled": true
+  }
+}

@@ -190,3 +190,15 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .footer-links { grid-template-columns: 1fr 1fr; }
   .footer-bottom { flex-direction: column; gap: 10px; }
 }
+
+/* Research section: the working paper's findings and links */
+#research { scroll-margin-top: 80px; }
+#research .section-heading { max-width: 820px; margin-bottom: 40px; }
+#research .inline-link { color: #3f57c8; text-decoration: underline; text-underline-offset: 3px; }
+.research-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.research-stats .feature-card h3 { font-size: 19px; }
+.research-note { color: var(--muted); font-size: 14px; margin: 26px 0 0; }
+.research-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.research-links .button { min-height: 46px; }
+@media (max-width: 860px) { .research-stats { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .research-links { flex-direction: column; align-items: stretch; } }

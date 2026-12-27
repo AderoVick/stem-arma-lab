@@ -24,9 +24,13 @@ from build_paper import (BASE_URL, PAPER_TITLE, REPO_URL, ROOT, fill,  # noqa: E
                          paper_values)
 
 SITE = ROOT / "site"
+PAPER_DESCRIPTION = (
+    "A TextPulse study tests automatic ARIMA forecasts on 40 synthetic text datasets and "
+    "measures how an incomplete final week affects topic forecasts."
+)
 
 
-def render_paper() -> tuple[str, str]:
+def render_paper() -> str:
     import markdown
 
     src = (ROOT / "paper" / "paper.md").read_text(encoding="utf-8")
@@ -34,8 +38,6 @@ def render_paper() -> tuple[str, str]:
     src = re.sub(r"\A<!--.*?-->\n", "", src, flags=re.S)
     src = src.replace("](../figures/", "](figures/")
     out = markdown.markdown(src, extensions=["tables", "fenced_code", "toc", "sane_lists"])
-    abstract = re.search(r"<h2[^>]*>Abstract</h2>\s*<p>(.*?)</p>", out, flags=re.S)
-    desc = re.sub(r"<[^>]+>", "", abstract.group(1)) if abstract else ""
     alts = {
         "fig1_case.png": "Two line charts of weekly counts for traffic and outage, with the true expected count, "
                          "the one-week-ahead forecast and its 95% interval",
@@ -65,17 +67,7 @@ def render_paper() -> tuple[str, str]:
 
     # bare URLs (the references' DOIs, the dashboard address) become links
     out = re.sub(r'(?<![="\'>/])https?://[^\s<"]+', link, out)
-    return out, desc
-
-
-def short_description(text: str, limit: int = 300) -> str:
-    """The abstract's opening sentences, up to about `limit` characters, never cut mid-word."""
-    text = " ".join(text.split())
-    if len(text) <= limit:
-        return text
-    cut = text[:limit]
-    end = cut.rfind(". ")
-    return cut[:end + 1] if end > 80 else cut[:cut.rfind(" ")].rstrip(",;:") + "…"
+    return out
 
 
 def jsonld(values: dict) -> str:
@@ -105,12 +97,12 @@ def main() -> None:
     values["paper_jsonld"] = jsonld(values)
 
     # paper.html
-    body, desc = render_paper()
+    body = render_paper()
     left = re.findall(r"\{\{\w+\}\}", body)
     if left:
         raise SystemExit(f"paper/paper.md still has unfilled placeholders: {sorted(set(left))}")
     page = fill((SITE / "paper.template.html").read_text(encoding="utf-8"),
-                dict(values, paper_body=body, paper_description=html.escape(short_description(desc), quote=True)))
+                dict(values, paper_body=body, paper_description=html.escape(PAPER_DESCRIPTION, quote=True)))
     (ROOT / "paper.html").write_text(page, encoding="utf-8", newline="\n")
 
     # brief.html

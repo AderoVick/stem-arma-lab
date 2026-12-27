@@ -16,6 +16,7 @@
   <meta property="og:image" content="https://aderovick.github.io/stem-arma-lab/figures/fig2_accuracy.png">
   <meta property="og:image:alt" content="Forecast error of four methods relative to the last value, for daily, weekly and monthly topic counts">
   <meta property="article:published_time" content="2026-12-27">
+  <meta name="citation_doi" content="10.5281/zenodo.25690395">
   <meta name="citation_title" content="Counting words, forecasting trends: a known-truth evaluation of automatic ARIMA forecasts for topic counts in dated text">
   <meta name="citation_author" content="Adero, Victor Odhiambo">
   <meta name="citation_author_orcid" content="https://orcid.org/0009-0004-9707-9954">
@@ -49,7 +50,13 @@
     "contentUrl": "https://aderovick.github.io/stem-arma-lab/paper.pdf"
   },
   "isBasedOn": "https://github.com/AderoVick/stem-arma-lab",
-  "image": "https://aderovick.github.io/stem-arma-lab/figures/fig2_accuracy.png"
+  "image": "https://aderovick.github.io/stem-arma-lab/figures/fig2_accuracy.png",
+  "identifier": {
+    "@type": "PropertyValue",
+    "propertyID": "DOI",
+    "value": "10.5281/zenodo.25690395"
+  },
+  "sameAs": "https://doi.org/10.5281/zenodo.25690395"
 }
   </script>
   <link rel="alternate" type="application/pdf" href="paper.pdf" title="PDF version">
@@ -67,7 +74,7 @@
 <h1 id="counting-words-forecasting-trends-a-known-truth-evaluation-of-automatic-arima-forecasts-for-topic-counts-in-dated-text">Counting words, forecasting trends: a known-truth evaluation of automatic ARIMA forecasts for topic counts in dated text</h1>
 <p><strong>Victor Odhiambo Adero</strong> · Independent statistician<br />
 Working paper · 27 December 2026 · Simulation study with known truth<br />
-<a href="https://aderovick.github.io/stem-arma-lab/">Project website and live dashboard</a> · <a href="https://github.com/AderoVick/stem-arma-lab">Code and data</a></p>
+<a href="https://doi.org/10.5281/zenodo.25690395">DOI 10.5281/zenodo.25690395</a> · <a href="https://aderovick.github.io/stem-arma-lab/">Project website and live dashboard</a> · <a href="https://github.com/AderoVick/stem-arma-lab">Code and data</a></p>
 <h2 id="abstract">Abstract</h2>
 <p>Tools that turn dated text into topic counts and forecast them are usually judged by one backtest on one dataset, where the true process is unknown. I evaluate TextPulse Forecast Lab, an open-source application that counts topic words in dated documents and forecasts the counts with automatically selected ARIMA models, on synthetic data whose generating process is known. Every topic has a known daily probability of being mentioned, so each count has a known Poisson-binomial distribution and every forecast can be scored exactly against it. Across 40 synthetic two-year datasets (six topics; daily, weekly and monthly counts; 187,920 scored forecasts per method) I compare the application's automatic ARIMA procedure, its last-value method, the mean of the last four periods and an oracle that knows the truth. For weekly counts the automatic procedure had 0.83 times the mean absolute error of the last value and 0.81 times its root mean squared error, and its 80% and 95% intervals covered the count with probability 83.0% and 95.0%. Its mostly stationary models lagged trends: forecasts for the two rising topics were 16% and 17% too low. For daily counts ARIMA had the lower squared error but the last value the lower absolute error (0.33 against 0.35 mentions), because absolute error rewards forecasting 0 or 1. Two years of monthly data were too short for automatic selection, and the mean of the last four months was the most accurate practical method. When the data ended one day into a week, the next week's forecast was 34% too low with automatic ARIMA and 87% too low with the last value, because the application counts the incomplete week as a full one. The study also exposed a failure, now fixed: the automatic procedure stopped with an error when its chosen model could not be refitted, which happened in 18 of the 40 datasets. All data are synthetic; the code, the data and an in-browser explorer are public.</p>
 <p><strong>Keywords</strong> · forecast evaluation, count time series, prediction intervals, calibration, ARIMA, rolling-origin backtest, topic monitoring, text analytics, Poisson-binomial distribution, simulation study</p>

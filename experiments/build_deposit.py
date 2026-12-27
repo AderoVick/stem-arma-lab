@@ -19,17 +19,52 @@ ROOT = Path(__file__).resolve().parents[1]
 DEPOSIT = ROOT / "deposit"
 ZIP_NAME = "stem-arma-lab-paper.zip"
 
-# Files and folders that make up the paper bundle: the rendered paper, its source,
-# the code that produced every number, the saved results and the synthetic data.
-BUNDLE = [
-    "paper.pdf", "paper.html", "brief.html", "figures",
-    "paper/paper.template.md", "paper/paper.md",
-    "experiments", "src", "scripts/generate_sample_data.py", "tests",
-    "results", "data/sample_text.csv",
-    "README.md", "LICENSE", "CITATION.cff", "CITATION.bib",
-    "requirements.txt", "requirements-research.txt", "pyproject.toml",
-]
-SKIP_PARTS = {"__pycache__", "work", ".pytest_cache"}
+# Keep an explicit manifest so the extracted archive can rebuild itself without
+# Git and new local files (e.g. credentials, uploads or scratch data) stay out.
+BUNDLE = {
+    ".": (
+        "paper.pdf", "paper.html", "brief.html", "index.html", "404.html",
+        "project.json", "site.webmanifest", "robots.txt", "sitemap.xml", ".nojekyll",
+        "README.md", "LICENSE", "CITATION.cff", "CITATION.bib", "CHANGELOG.md",
+        "CONTRIBUTING.md", "DEPLOYMENT.md", "UPGRADE_SUMMARY.md",
+        "requirements.txt", "requirements-dev.txt", "requirements-research.txt",
+        "pyproject.toml", "streamlit_app.py", "Dockerfile", ".dockerignore", ".gitignore",
+    ),
+    ".streamlit": ("config.toml",),
+    "assets": (
+        "architecture.svg", "explorer.css", "explorer.js", "favicon.svg", "paper.css",
+        "site-config.js", "site.css", "site.js", "social-preview.svg", "topics.js",
+    ),
+    "data": ("sample_text.csv",),
+    "deposit": ("zenodo.json",),
+    "experiments": (
+        "build_deposit.py", "build_paper.py", "build_pdf.py", "build_site.py",
+        "make_figures.py", "run_explorer_check.py", "run_study.py", "study.py", "summarize.py",
+    ),
+    "figures": (
+        "fig1_case.png", "fig2_accuracy.png", "fig3_coverage.png",
+        "fig4_horizon.png", "fig5_partial.png",
+    ),
+    "paper": ("paper.template.md", "paper.md"),
+    "results": (
+        "exp1_by_horizon.csv.gz", "exp1_choices.csv.gz", "exp2_partial.csv.gz",
+        "exp3_explorer.csv.gz", "key_numbers.json", "run_meta.json", "summary_choices.csv",
+        "summary_explorer.csv", "summary_horizon.csv", "summary_main.csv",
+        "summary_partial.csv", "summary_topic.csv",
+    ),
+    "scripts": ("generate_sample_data.py",),
+    "site": ("brief.template.html", "paper.template.html", "research.template.html"),
+    "src": (
+        "__init__.py", "arma_model.py", "data_loader.py", "evaluation.py",
+        "forecasting.py", "main.py", "preprocess.py", "text_analysis.py",
+    ),
+    "tests": (
+        "test_data_loader.py", "test_evaluation.py", "test_forecasting.py",
+        "test_preprocess.py", "test_streamlit_forecast.py", "test_study.py",
+        "test_text_analysis.py", "topics.test.js",
+    ),
+    "ui": ("App.py", "__init__.py"),
+}
 
 
 def abstract_text(md: str) -> str:
@@ -91,30 +126,28 @@ def metadata() -> dict:
 
 def bundle_files() -> list[Path]:
     out: list[Path] = []
-    for entry in BUNDLE:
-        path = ROOT / entry
-        if not path.exists():
-            raise SystemExit(f"missing from the bundle: {entry}")
-        if path.is_dir():
-            out += sorted(p for p in path.rglob("*")
-                          if p.is_file() and not SKIP_PARTS & set(p.relative_to(ROOT).parts))
-        else:
+    for folder, names in BUNDLE.items():
+        for name in names:
+            path = ROOT / folder / name
+            if not path.is_file() or path.resolve() != path:
+                raise SystemExit(f"missing or redirected bundle file: {path.relative_to(ROOT)}")
             out.append(path)
     return out
 
 
 def main() -> None:
     DEPOSIT.mkdir(exist_ok=True)
-    meta = metadata()
-    (DEPOSIT / "zenodo.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n",
-                                         encoding="utf-8", newline="\n")
+    meta = DEPOSIT / "zenodo.json"
+    content = json.dumps(metadata(), indent=2, ensure_ascii=False) + "\n"
+    if not meta.exists() or meta.read_text(encoding="utf-8") != content:
+        meta.write_text(content, encoding="utf-8", newline="\n")
     files = bundle_files()
     target = DEPOSIT / ZIP_NAME
     with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as z:
         for path in files:
             z.write(path, "stem-arma-lab-paper/" + path.relative_to(ROOT).as_posix())
     size = target.stat().st_size / 1e6
-    print(f"deposit/zenodo.json written; {target.name}: {len(files)} files, {size:.1f} MB")
+    print(f"deposit/zenodo.json ready; {target.name}: {len(files)} files, {size:.1f} MB")
 
 
 if __name__ == "__main__":

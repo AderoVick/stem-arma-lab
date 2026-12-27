@@ -9,7 +9,7 @@ date: "27 December 2026"
 
 **Victor Odhiambo Adero** · Independent statistician  
 Working paper · 27 December 2026 · Simulation study with known truth  
-[Project website and live dashboard](https://aderovick.github.io/stem-arma-lab/) · [Code and data](https://github.com/AderoVick/stem-arma-lab)
+[DOI 10.5281/zenodo.25690395](https://doi.org/10.5281/zenodo.25690395) · [Project website and live dashboard](https://aderovick.github.io/stem-arma-lab/) · [Code and data](https://github.com/AderoVick/stem-arma-lab)
 
 ## Abstract
 

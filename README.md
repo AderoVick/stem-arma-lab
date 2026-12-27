@@ -120,6 +120,8 @@ Deployment notes for GitHub Pages and Streamlit Community Cloud are in [DEPLOYME
 
 ## Cite
 
+The working paper and its reproducibility archive are available on [Zenodo (DOI 10.5281/zenodo.25690395)](https://doi.org/10.5281/zenodo.25690395).
+
 ```bibtex
 @techreport{adero2026textpulse,
   author      = {Adero, Victor Odhiambo},
@@ -127,6 +129,7 @@ Deployment notes for GitHub Pages and Streamlit Community Cloud are in [DEPLOYME
   institution = {AderoVick working papers},
   year        = {2026},
   type        = {Working paper},
+  doi         = {10.5281/zenodo.25690395},
   url         = {https://aderovick.github.io/stem-arma-lab/paper.html},
   note        = {Simulation study with synthetic data. Software and data at https://github.com/AderoVick/stem-arma-lab}
 }

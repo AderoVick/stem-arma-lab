@@ -101,7 +101,7 @@ def main() -> None:
     doi = values["paper_doi"]
     values["doi_meta"] = f'  <meta name="citation_doi" content="{doi}">\n' if doi else ""
     values["doi_link"] = f'<a href="https://doi.org/{doi}">DOI {doi}</a>' if doi else ""
-    values["doi_text"] = f" · DOI {doi}" if doi else ""
+    values["doi_text"] = f' · <a class="inline-link" href="https://doi.org/{doi}">DOI {doi}</a>' if doi else ""
     values["paper_jsonld"] = jsonld(values)
 
     # paper.html

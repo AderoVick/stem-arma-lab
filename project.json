@@ -6,7 +6,7 @@
   "appUrl": "https://textpulse-forecast-lab.streamlit.app/",
   "paperUrl": "https://aderovick.github.io/stem-arma-lab/paper.html",
   "status": "Working paper",
-  "paperDoi": "",
+  "paperDoi": "10.5281/zenodo.25690395",
   "featured": true,
   "topics": [
     "NLP",
